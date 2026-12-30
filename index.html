@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Documento com dados de saúde: não indexar em buscadores -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14284b">
+<title>Cronologia do atendimento hospitalar</title>
+<style>:root{
+  --marinho:#14284b; --texto:#1d2736; --cinza:#5a6575; --linha:#d5dbe3;
+  --fundo:#f5f7f9; --papel:#fff; --vermelho:#a92f2f; --azul:#2f6296;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fundo);color:var(--texto);font:400 17px/1.55 "Helvetica Neue",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.pagina{max-width:1040px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left)) 48px}
+h1,h2,h3,p,dl,dd,ol,ul{margin:0}
+h1,h2,h3{color:var(--marinho);text-wrap:balance}
+h2{font-size:1.55rem;line-height:1.2;letter-spacing:-.015em}
+p+p{margin-top:.75em}
+section{margin-top:72px}
+.forte{font-size:1.18rem;line-height:1.45;font-weight:600;color:var(--marinho)}
+.nota{font-size:.88rem;color:var(--cinza)}
+
+/* Capa */
+.capa{padding-top:56px}
+.tipo{color:var(--cinza)}
+h1{font-size:clamp(2.2rem,7.4vw,4.4rem);line-height:1.02;letter-spacing:-.035em;margin:.3em 0 .35em;max-width:13em}
+.sub{font-size:1.15rem;color:var(--cinza);max-width:34em}
+.ficha{display:grid;grid-template-columns:1.6fr 1.3fr 1fr 1fr;gap:20px 24px;margin-top:44px;padding-top:18px;border-top:2px solid var(--marinho)}
+dt{font-size:.85rem;color:var(--cinza)}
+dd{font-weight:600;color:var(--marinho);line-height:1.35}
+
+/* Situação atual */
+.situacao{margin-top:44px;background:var(--marinho);color:#dfe6f0;padding:32px;display:grid;grid-template-columns:1fr 2fr;gap:20px 32px;border-radius:4px}
+.situacao h2,.situacao .forte,.situacao strong{color:#fff}
+.quando{margin-top:8px;font-size:.95rem}
+#recente{border-bottom:1px solid #51658a;padding-bottom:16px;margin-bottom:16px;overflow-wrap:anywhere}
+
+.titulo{display:flex;justify-content:space-between;align-items:baseline;gap:6px 32px;flex-wrap:wrap;margin-bottom:24px}
+.titulo p{color:var(--cinza);font-size:.95rem}
+
+/* Régua: todos os registros em escala real de tempo */
+.regua{position:relative;height:58px;margin:0 6px 20px;border-bottom:1px solid var(--marinho)}
+.regua i{position:absolute;bottom:0;width:3px;height:20px;margin-left:-1px;background:var(--azul)}
+.regua i.critica{background:var(--vermelho);height:32px}
+.regua b{position:absolute;bottom:0;height:58px;border-left:1px dashed #9aa6b5;padding-left:6px;font-size:.78rem;font-weight:400;line-height:1;color:var(--cinza)}
+
+/* Botões e filtros */
+button{font:inherit;font-weight:600;font-size:.95rem;min-height:44px;padding:9px 16px;border:1px solid #aab5c3;border-radius:4px;background:var(--papel);color:var(--marinho);cursor:pointer}
+button:hover{border-color:var(--marinho)}
+button[aria-pressed=true],.primario{background:var(--marinho);border-color:var(--marinho);color:#fff}
+:focus-visible{outline:3px solid #6d9fd2;outline-offset:2px}
+.filtros{display:flex;flex-wrap:wrap;gap:8px}
+.contagem{margin:12px 0 0;font-size:.9rem;color:var(--cinza)}
+
+/* Linha do tempo */
+.dia{margin-top:36px}
+.dia>h3{font-size:1.15rem;padding-bottom:12px;border-bottom:1px solid var(--linha);margin-bottom:20px}
+.dia>h3 span{font-weight:400;color:var(--cinza)}
+.eventos{list-style:none;padding:0;position:relative}
+.eventos::before{content:"";position:absolute;left:133px;top:14px;bottom:14px;width:2px;background:var(--linha)}
+.ev{display:grid;grid-template-columns:104px 1fr;gap:60px;position:relative;margin-bottom:14px;--cor:var(--azul)}
+.ev.critica{--cor:var(--vermelho)}
+.ev::before{content:"";position:absolute;left:126px;top:23px;width:16px;height:16px;border-radius:50%;background:var(--cor);border:3px solid var(--fundo);box-shadow:0 0 0 1px var(--cor)}
+.ev.exames::before{border-radius:2px}
+.ev.medicacao::before{background:var(--papel);box-shadow:0 0 0 2px var(--cor)}
+.ev.internacao::before{border-radius:2px;transform:rotate(45deg)}
+.hora{padding-top:14px;text-align:right}
+.hora time{display:block;font-size:1.6rem;font-weight:700;line-height:1.2;letter-spacing:-.02em;color:var(--marinho)}
+.critica .hora time{color:var(--vermelho)}
+.hora small{color:var(--cinza);font-size:.82rem}
+.corpo{background:var(--papel);border:1px solid var(--linha);border-radius:4px;padding:18px 22px;overflow-wrap:anywhere}
+.corpo h4{margin:0 0 6px;font-size:1.12rem;line-height:1.3;color:var(--marinho)}
+.corpo p{white-space:pre-line;max-width:62ch}
+.corpo ul{padding-left:1.2em;margin:.3em 0 .6em}
+.meta{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:12px;font-size:.86rem;color:var(--cinza)}
+.meta .alerta{color:var(--vermelho);font-weight:600}
+
+/* Acomodação */
+.acomodacao{border-top:3px solid var(--vermelho);background:var(--papel);padding:32px;display:grid;grid-template-columns:1fr 2fr;gap:20px 32px}
+.acomodacao .forte{font-size:1.4rem;line-height:1.35}
+
+/* Pontos de atenção */
+.pontos{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:p}
+.pontos li{counter-increment:p;background:var(--papel);border:1px solid var(--linha);border-radius:4px;padding:20px}
+.pontos h3{font-size:1.08rem;margin-bottom:6px}
+.pontos h3::before{content:counter(p) ". ";color:var(--vermelho)}
+
+/* Formulários */
+form{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.largo{grid-column:1/-1}
+.ficha .largo{grid-column:auto}
+label{font-weight:600;font-size:.95rem;color:var(--marinho);min-width:0}
+input,textarea,select{display:block;width:100%;min-width:0;margin-top:6px;font:inherit;font-weight:400;font-size:17px;color:var(--texto);background:var(--papel);border:1px solid #8995a5;border-radius:4px;padding:10px 12px;min-height:48px}
+.primario{justify-self:start}
+.acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.senha{grid-template-columns:1fr auto;align-items:end;margin-top:24px;gap:10px}
+.senha button{min-height:48px}
+.senha .nota{grid-column:1/-1;margin:0}
+footer{margin-top:72px;padding-top:18px;border-top:1px solid var(--linha);font-size:.88rem;color:var(--cinza)}
+footer p{max-width:75ch}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);background:var(--marinho);color:#fff;padding:12px 18px;border-radius:4px;font-size:.95rem;box-shadow:0 0 0 2px #fff}
+#aviso:empty{display:none}
+
+@media(max-width:720px){
+  section{margin-top:56px}
+  .capa{padding-top:32px}
+  .ficha{grid-template-columns:1fr 1fr;margin-top:32px}
+  .ficha .largo{grid-column:1/-1}
+  .situacao,.acomodacao{grid-template-columns:1fr;padding:24px 20px}
+  .eventos::before{left:7px}
+  .ev{display:block;padding-left:32px;margin-bottom:24px}
+  .ev::before{left:0;top:7px}
+  .hora{display:flex;align-items:baseline;gap:10px;padding:0 0 8px;text-align:left}
+  .corpo{padding:16px}
+  .pontos{grid-template-columns:1fr}
+  
+  .acoes{grid-template-columns:1fr 1fr}
+  .senha{grid-template-columns:1fr}
+}
+
+@media print{
+  @page{size:A4;margin:16mm 14mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;font-size:11pt}
+  .pagina{padding:0;max-width:none}
+  .nao-imprime,#aviso{display:none!important}
+  section{margin-top:30px}
+  .capa{padding-top:0}
+  h1{font-size:34pt}
+  .ficha{margin-top:24px;grid-template-columns:1.5fr 1.3fr 1fr 1fr}
+  .ficha .largo{grid-column:auto}
+  .situacao{margin-top:24px;padding:20px}
+  .situacao,.acomodacao{grid-template-columns:1fr 2fr}
+  .ev{display:grid;grid-template-columns:80px 1fr;gap:44px;padding:0;margin-bottom:10px}
+  .ev::before{left:94px;top:18px}
+  .eventos::before{left:101px}
+  .hora{display:block;padding-top:10px;text-align:right}
+  .hora time{font-size:15pt}
+  .corpo{padding:12px 16px}
+  .ev::before{border-color:#fff}
+  .pontos{grid-template-columns:1fr 1fr;gap:10px}
+  .pontos li{padding:14px}
+  .ev,.pontos li,.situacao,.acomodacao{break-inside:avoid}
+  h2,.titulo,.dia>h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+
+  <header class="capa">
+    <p class="tipo">Registro documental da família</p>
+    <h1>Cronologia do atendimento hospitalar</h1>
+    <p class="sub">Registro cronológico dos acontecimentos relatados pelos familiares.</p>
+    <dl class="ficha">
+      <div class="largo"><dt>Paciente</dt><dd>Ednei Mitsuo Oyakawa</dd></div>
+      <div><dt>Período</dt><dd id="periodo">29 e 30 de dezembro de 2026</dd></div>
+      <div><dt>Última atualização</dt><dd id="atualizado">30/12/2026, 19h50</dd></div>
+      <div><dt>Acontecimentos registrados</dt><dd id="total">17</dd></div>
+    </dl>
+  </header>
+
+  <section class="situacao" aria-labelledby="t-sit">
+    <div>
+      <h2 id="t-sit">Situação atual</h2>
+      <p class="quando">Última situação registrada: <strong>30/12/2026, 19h15</strong></p>
+    </div>
+    <div>
+      <div id="recente" hidden=""></div>
+      <p class="forte">Paciente aguardando transferência para um leito de internação, apesar de o termo de internação já ter sido assinado às 11h18.</p>
+      <p>Após informações de liberação do leito às 16h e confirmação às 17h, a família foi informada às 19h15 de que o leito havia sido desliberado.</p>
+      <p>Aguardava-se uma nova disponibilização de leito.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-cron">
+    <div class="titulo">
+      <h2 id="t-cron">Cronologia completa</h2>
+      <p id="duracao">25h35 entre o primeiro e o último registro</p>
+    </div>
+    <div class="regua" id="regua" aria-hidden="true"><i class="" style="left:0.00%"></i><i class="critica" style="left:7.82%"></i><i class="" style="left:7.82%"></i><i class="" style="left:13.03%"></i><i class="" style="left:14.98%"></i><i class="" style="left:20.20%"></i><i class="critica" style="left:25.73%"></i><i class="" style="left:32.38%"></i><i class="" style="left:38.44%"></i><i class="critica" style="left:46.91%"></i><i class="" style="left:59.93%"></i><i class="" style="left:68.93%"></i><i class="" style="left:77.00%"></i><i class="" style="left:87.30%"></i><i class="" style="left:91.21%"></i><i class="" style="left:99.02%"></i><i class="critica" style="left:100.00%"></i><b style="left:24.76%">30/12</b></div>
+    <div class="filtros nao-imprime" id="filtros" role="group" aria-label="Filtrar acontecimentos">
+      <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-f="exames" aria-pressed="false">Exames</button>
+      <button type="button" data-f="atendimento" aria-pressed="false">Atendimento médico</button>
+      <button type="button" data-f="medicacao" aria-pressed="false">Medicação</button>
+      <button type="button" data-f="internacao" aria-pressed="false">Internação</button>
+      <button type="button" data-f="critica" aria-pressed="false">Ocorrências críticas</button>
+    </div>
+    <p class="contagem nao-imprime" id="contagem" role="status">Exibindo 17 de 17 acontecimentos</p>
+    <div id="linha"><div class="dia"><h3>29/12/2026 <span>Chegada e primeiros exames</span></h3><ol class="eventos"><li class="ev atendimento ">
+      <div class="hora"><time datetime="2026-12-29T17:40">17h40</time></div>
+      <article class="corpo"><h4>Chegada ao hospital</h4><p>Chegada do paciente ao hospital.</p>
+      <div class="meta"><span>Atendimento médico</span></div>
+      </article></li><li class="ev atendimento critica">
+      <div class="hora"><time datetime="2026-12-29T19:40">19h40</time><small>+ 2h00</small></div>
+      <article class="corpo"><h4>Primeira triagem</h4><p>Primeira triagem realizada aproximadamente duas horas após a chegada.</p>
+      <div class="meta"><span>Atendimento médico</span><span class="alerta">Ocorrência crítica</span></div>
+      </article></li><li class="ev exames ">
+      <div class="hora"><time datetime="2026-12-29T19:40">19h40</time></div>
+      <article class="corpo"><h4>Solicitação de exames</h4><p>Médica solicita:</p><ul><li>Exames de sangue.</li><li>Exame de urina.</li><li>Raio-X do abdômen.</li><li>Raio-X do pulmão.</li></ul>
+      <div class="meta"><span>Exames</span><span>Atendimento médico</span></div>
+      </article></li><li class="ev exames ">
+      <div class="hora"><time datetime="2026-12-29T21:00">21h00</time><small>+ 1h20</small></div>
+      <article class="corpo"><h4>Coleta de exames</h4><p>Realizadas as coletas de sangue e urina.</p>
+      <div class="meta"><span>Exames</span></div>
+      </article></li><li class="ev exames ">
+      <div class="hora"><time datetime="2026-12-29T21:30">21h30</time><small>+ 30 min</small></div>
+      <article class="corpo"><h4>Exames de imagem</h4><p>Realizado raio-X do pulmão e do abdômen.</p>
+      <div class="meta"><span>Exames</span></div>
+      </article></li><li class="ev atendimento ">
+      <div class="hora"><time datetime="2026-12-29T22:50">22h50</time><small>+ 1h20</small></div>
+      <article class="corpo"><h4>Avaliação médica</h4><p>Médico chama para analisar os exames.</p><p>Nesse momento houve troca de turno da equipe médica.</p><p>Após avaliar as imagens, considera os resultados inconclusivos e solicita uma tomografia.</p>
+      <div class="meta"><span>Atendimento médico</span><span>Exames</span></div>
+      </article></li></ol></div><div class="dia"><h3>30/12/2026 <span>Tomografia, diagnóstico e internação</span></h3><ol class="eventos"><li class="ev exames critica">
+      <div class="hora"><time datetime="2026-12-30T00:15">00h15</time><small>+ 1h25</small></div>
+      <article class="corpo"><h4>Aguardando tomografia</h4><p>Paciente encaminhado à área de tomografia.</p><p>Havia quatro pacientes na fila. Foi informado que cada exame demorava, em média, 30 minutos.</p>
+      <div class="meta"><span>Exames</span><span class="alerta">Ocorrência crítica</span></div>
+      </article></li><li class="ev exames ">
+      <div class="hora"><time datetime="2026-12-30T01:57">01h57</time><small>+ 1h42</small></div>
+      <article class="corpo"><h4>Primeira tomografia realizada</h4><p>Paciente realiza o exame e retorna.</p>
+      <div class="meta"><span>Exames</span></div>
+      </article></li><li class="ev atendimento ">
+      <div class="hora"><time datetime="2026-12-30T03:30">03h30</time><small>+ 1h33</small></div>
+      <article class="corpo"><h4>Apresentação do diagnóstico</h4><p>Médico chama para apresentar os resultados.</p><p>Informa quadro de:</p><ul><li>Torção intestinal.</li><li>Pneumonia por broncoaspiração.</li></ul><p>Solicita medicação.</p>
+      <div class="meta"><span>Atendimento médico</span><span>Medicação</span></div>
+      </article></li><li class="ev medicacao critica">
+      <div class="hora"><time datetime="2026-12-30T05:40">05h40</time><small>+ 2h10</small></div>
+      <article class="corpo"><h4>Medicação ainda não administrada</h4><p>Até esse horário, a medicação solicitada pelo médico ainda não havia sido administrada.</p>
+      <div class="meta"><span>Medicação</span><span class="alerta">Ocorrência crítica</span></div>
+      </article></li><li class="ev atendimento ">
+      <div class="hora"><time datetime="2026-12-30T09:00">09h00</time><small>+ 3h20</small></div>
+      <article class="corpo"><h4>Nova avaliação médica</h4><p>Médico Luigi assume o atendimento.</p><p>Informa que o paciente receberia medicação e faria uma nova tomografia.</p><p>Após os resultados, seria avaliada a necessidade de internação.</p>
+      <div class="meta"><span>Atendimento médico</span><span>Medicação</span><span>Exames</span><span>Mencionados: Luigi (médico)</span></div>
+      </article></li><li class="ev internacao ">
+      <div class="hora"><time datetime="2026-12-30T11:18">11h18</time><small>+ 2h18</small></div>
+      <article class="corpo"><h4>Assinatura do termo de internação</h4><p>Família assina o termo de internação.</p>
+      <div class="meta"><span>Internação</span></div>
+      </article></li><li class="ev exames ">
+      <div class="hora"><time datetime="2026-12-30T13:22">13h22</time><small>+ 2h04</small></div>
+      <article class="corpo"><h4>Segunda tomografia</h4><p>Realizada nova tomografia.</p><p>Durante a espera, a família observou diversos pacientes sendo encaminhados antes do paciente, sob indicação de urgência, sem que fossem esclarecidos os critérios de prioridade utilizados.</p>
+      <div class="meta"><span>Exames</span></div>
+      </article></li><li class="ev internacao ">
+      <div class="hora"><time datetime="2026-12-30T16:00">16h00</time><small>+ 2h38</small></div>
+      <article class="corpo"><h4>Informações sobre a liberação do leito</h4><p>Superintendente de enfermagem e médica comparecem para apresentar informações e procedimentos.</p><p>Informam que havia um leito liberado, mas que o paciente ainda precisava aguardar a desocupação do local.</p><p>Depois disso, seria necessário solicitar uma ambulância para transferência, com prazo informado de até 180 minutos.</p>
+      <div class="meta"><span>Internação</span></div>
+      </article></li><li class="ev internacao ">
+      <div class="hora"><time datetime="2026-12-30T17:00">17h00</time><small>+ 1h00</small></div>
+      <article class="corpo"><h4>Confirmação de liberação do leito</h4><p>Equipe do terceiro andar informa que o leito estava liberado.</p><p>Jaqueline assume o turno de enfermagem, substituindo Leandro.</p>
+      <div class="meta"><span>Internação</span><span>Mencionados: Jaqueline e Leandro (enfermagem)</span></div>
+      </article></li><li class="ev atendimento ">
+      <div class="hora"><time datetime="2026-12-30T19:00">19h00</time><small>+ 2h00</small></div>
+      <article class="corpo"><h4>Mudança de equipe</h4><p>Previsão de saída da médica Beatriz e da superintendente Beatriz.</p>
+      <div class="meta"><span>Atendimento médico</span><span>Mencionados: Beatriz (médica) e Beatriz (superintendente)</span></div>
+      </article></li><li class="ev internacao critica">
+      <div class="hora"><time datetime="2026-12-30T19:15">19h15</time><small>+ 15 min</small></div>
+      <article class="corpo"><h4>Leito desliberado</h4><p>Familiar sobe ao terceiro andar para verificar a situação da transferência.</p><p>É informado de que o leito não estava mais disponível: havia sido desliberado.</p><p>Agora seria necessário aguardar a liberação de outro leito e uma nova realocação.</p>
+      <div class="meta"><span>Internação</span><span class="alerta">Ocorrência crítica</span></div>
+      </article></li></ol></div></div>
+  </section>
+
+  <section class="acomodacao" aria-labelledby="t-aco">
+    <h2 id="t-aco">Condições de permanência durante o atendimento</h2>
+    <div>
+      <p class="forte">Durante praticamente todo o período de atendimento, o paciente permaneceu em uma cadeira de rodas.</p>
+      <p>Nos momentos em que recebia medicação, ficava acomodado em uma poltrona.</p>
+      <p>Essa condição ocorreu mesmo diante de um quadro clínico que posteriormente foi identificado como torção intestinal e pneumonia por broncoaspiração, e durante uma espera prolongada por exames, avaliação médica e internação.</p>
+      <p>A família considera importante registrar as condições de acomodação e solicitar esclarecimentos sobre a adequação da assistência prestada.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-pon">
+    <div class="titulo">
+      <h2 id="t-pon">Pontos de atenção identificados</h2>
+      <p>Fatos relatados pela família, sem conclusão médica ou jurídica.</p>
+    </div>
+    <ol class="pontos">
+      <li><h3>Triagem</h3><p>Aproximadamente duas horas entre a chegada e a primeira triagem.</p></li>
+      <li><h3>Tomografia</h3><p>Espera entre 00h15 e 01h57 para a realização do primeiro exame.</p></li>
+      <li><h3>Medicação</h3><p>Medicação solicitada às 03h30 e ainda não administrada às 05h40.</p></li>
+      <li><h3>Acomodação</h3><p>Permanência prolongada em cadeira de rodas e poltrona.</p></li>
+      <li><h3>Internação</h3><p>Termo de internação assinado às 11h18.</p></li>
+      <li><h3>Liberação do leito</h3><p>Leito informado como liberado às 16h, confirmado às 17h e desliberado às 19h15.</p></li>
+      <li><h3>Comunicação</h3><p>Informações divergentes sobre a disponibilidade do leito e a transferência.</p></li>
+      <li><h3>Trocas de equipe</h3><p>Várias trocas de turno de médicos e de enfermagem durante o atendimento. Registradas às 22h50, 09h00 e 17h00, com nova mudança prevista às 19h00.</p></li>
+    </ol>
+  </section>
+
+  <section class="nao-imprime" aria-labelledby="t-novo">
+    <div class="titulo">
+      <h2 id="t-novo">Acrescentar acontecimento</h2>
+      <p>O registro entra na posição cronológica correta. Os anteriores são mantidos.</p>
+    </div>
+    <form id="form">
+      <label>Data<input type="date" name="d" required=""></label>
+      <label>Horário<input type="time" name="h" required=""></label>
+      <label class="largo">Título<input type="text" name="t" maxlength="120" required=""></label>
+      <label class="largo">Descrição<textarea name="desc" rows="4" required=""></textarea></label>
+      <label class="largo">Categoria
+        <select name="c" required="">
+          <option value="atendimento">Atendimento médico</option>
+          <option value="exames">Exames</option>
+          <option value="medicacao">Medicação</option>
+          <option value="internacao">Internação</option>
+          <option value="critica">Ocorrência crítica</option>
+        </select>
+      </label>
+      <p class="largo nota">Revise antes de registrar: por ser um histórico, a página não apaga registros. Para corrigir algo, acrescente um novo acontecimento com a retificação. O registro fica só neste aparelho; use “Exportar HTML” para guardar ou enviar a versão atualizada.</p>
+      <button class="primario" type="submit">Registrar acontecimento</button>
+    </form>
+  </section>
+
+  <section class="nao-imprime" aria-labelledby="t-exp">
+    <div class="titulo">
+      <h2 id="t-exp">Guardar e compartilhar</h2>
+      <p>Tudo é gerado neste aparelho. Nada é enviado para a internet.</p>
+    </div>
+    <div class="acoes">
+      <button type="button" id="b-print">Imprimir</button>
+      <button type="button" id="b-pdf">Salvar em PDF</button>
+      <button type="button" id="b-html">Exportar HTML</button>
+      <button type="button" id="b-copia">Copiar cronologia</button>
+    </div>
+    <form id="form-senha" class="senha">
+      <label>Versão protegida por senha<input type="password" name="s" minlength="10" autocomplete="new-password" placeholder="Mínimo de 10 caracteres" required=""></label>
+      <button type="submit">Exportar com senha</button>
+      <p class="nota">Gera um arquivo criptografado, indicado para publicar em um link. Sem a senha não é possível recuperar o conteúdo.</p>
+    </form>
+  </section>
+
+  <footer>
+    <p>Documento elaborado a partir do relato dos familiares. Os horários e as informações clínicas são reproduzidos conforme informados à família e não constituem laudo, parecer médico ou conclusão jurídica.</p>
+  </footer>
+</div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<!-- Acontecimentos acrescentados depois; preenchido pela exportação -->
+<script type="application/json" id="extras">[]</script>
+<script>(() => {
+'use strict';
+
+/* ---------- Dados ----------
+   d: data | h: horário | t: título | c: categorias | p: profissionais mencionados
+   desc: parágrafos (texto) ou listas (array). Texto fiel ao relato da família. */
+const BASE = [
+  {d:'2026-12-29',h:'17:40',t:'Chegada ao hospital',c:['atendimento'],desc:['Chegada do paciente ao hospital.']},
+  {d:'2026-12-29',h:'19:40',t:'Primeira triagem',c:['atendimento','critica'],desc:['Primeira triagem realizada aproximadamente duas horas após a chegada.']},
+  {d:'2026-12-29',h:'19:40',t:'Solicitação de exames',c:['exames','atendimento'],desc:['Médica solicita:',['Exames de sangue.','Exame de urina.','Raio-X do abdômen.','Raio-X do pulmão.']]},
+  {d:'2026-12-29',h:'21:00',t:'Coleta de exames',c:['exames'],desc:['Realizadas as coletas de sangue e urina.']},
+  {d:'2026-12-29',h:'21:30',t:'Exames de imagem',c:['exames'],desc:['Realizado raio-X do pulmão e do abdômen.']},
+  {d:'2026-12-29',h:'22:50',t:'Avaliação médica',c:['atendimento','exames'],desc:['Médico chama para analisar os exames.','Nesse momento houve troca de turno da equipe médica.','Após avaliar as imagens, considera os resultados inconclusivos e solicita uma tomografia.']},
+  {d:'2026-12-30',h:'00:15',t:'Aguardando tomografia',c:['exames','critica'],desc:['Paciente encaminhado à área de tomografia.','Havia quatro pacientes na fila. Foi informado que cada exame demorava, em média, 30 minutos.']},
+  {d:'2026-12-30',h:'01:57',t:'Primeira tomografia realizada',c:['exames'],desc:['Paciente realiza o exame e retorna.']},
+  {d:'2026-12-30',h:'03:30',t:'Apresentação do diagnóstico',c:['atendimento','medicacao'],desc:['Médico chama para apresentar os resultados.','Informa quadro de:',['Torção intestinal.','Pneumonia por broncoaspiração.'],'Solicita medicação.']},
+  {d:'2026-12-30',h:'05:40',t:'Medicação ainda não administrada',c:['medicacao','critica'],desc:['Até esse horário, a medicação solicitada pelo médico ainda não havia sido administrada.']},
+  {d:'2026-12-30',h:'09:00',t:'Nova avaliação médica',c:['atendimento','medicacao','exames'],p:'Luigi (médico)',desc:['Médico Luigi assume o atendimento.','Informa que o paciente receberia medicação e faria uma nova tomografia.','Após os resultados, seria avaliada a necessidade de internação.']},
+  {d:'2026-12-30',h:'11:18',t:'Assinatura do termo de internação',c:['internacao'],desc:['Família assina o termo de internação.']},
+  {d:'2026-12-30',h:'13:22',t:'Segunda tomografia',c:['exames'],desc:['Realizada nova tomografia.','Durante a espera, a família observou diversos pacientes sendo encaminhados antes do paciente, sob indicação de urgência, sem que fossem esclarecidos os critérios de prioridade utilizados.']},
+  {d:'2026-12-30',h:'16:00',t:'Informações sobre a liberação do leito',c:['internacao'],desc:['Superintendente de enfermagem e médica comparecem para apresentar informações e procedimentos.','Informam que havia um leito liberado, mas que o paciente ainda precisava aguardar a desocupação do local.','Depois disso, seria necessário solicitar uma ambulância para transferência, com prazo informado de até 180 minutos.']},
+  {d:'2026-12-30',h:'17:00',t:'Confirmação de liberação do leito',c:['internacao'],p:'Jaqueline e Leandro (enfermagem)',desc:['Equipe do terceiro andar informa que o leito estava liberado.','Jaqueline assume o turno de enfermagem, substituindo Leandro.']},
+  {d:'2026-12-30',h:'19:00',t:'Mudança de equipe',c:['atendimento'],p:'Beatriz (médica) e Beatriz (superintendente)',desc:['Previsão de saída da médica Beatriz e da superintendente Beatriz.']},
+  {d:'2026-12-30',h:'19:15',t:'Leito desliberado',c:['internacao','critica'],desc:['Familiar sobe ao terceiro andar para verificar a situação da transferência.','É informado de que o leito não estava mais disponível: havia sido desliberado.','Agora seria necessário aguardar a liberação de outro leito e uma nova realocação.']}
+];
+const CATS = {exames:'Exames',atendimento:'Atendimento médico',medicacao:'Medicação',internacao:'Internação',critica:'Ocorrência crítica'};
+const CHAVE = 'cronologia-hospitalar-extras';
+const FIM_BASE = ms({d:'2026-12-30',h:'19:15'});
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function ms(e){ return Date.parse(e.d + 'T' + e.h + ':00Z'); }
+const hora = h => h.replace(':','h');
+const data = d => d.split('-').reverse().join('/');
+const dur = m => (m >= 60 ? Math.floor(m/60) + 'h' + String(m%60).padStart(2,'0') : m + ' min');
+function avisar(t){ $('#aviso').textContent = t; clearTimeout(avisar.x); avisar.x = setTimeout(() => $('#aviso').textContent = '', 5000); }
+
+/* ---------- Registros acrescentados (somente inclusão) ---------- */
+const lerJSON = t => { try { const v = JSON.parse(t); return Array.isArray(v) ? v : []; } catch { return []; } };
+let extras = lerJSON($('#extras').textContent);
+try {
+  lerJSON(localStorage.getItem(CHAVE)).forEach(e => { if (!extras.some(x => x.id === e.id)) extras.push(e); });
+} catch {}
+const todos = () => [...BASE, ...extras].sort((a,b) => ms(a) - ms(b)); // ordenação estável
+let filtro = 'todos';
+
+/* ---------- Tela ---------- */
+function blocos(desc){
+  return desc.map(x => Array.isArray(x) ? '<ul>' + x.map(i => `<li>${esc(i)}</li>`).join('') + '</ul>' : `<p>${esc(x)}</p>`).join('');
+}
+function desenhar(){
+  const ev = todos(), vis = ev.filter(e => filtro === 'todos' || e.c.includes(filtro));
+  const ini = ms(ev[0]), fim = ms(ev[ev.length-1]), faixa = fim - ini || 1;
+  let html = '', dia = '';
+  vis.forEach(e => {
+    if (e.d !== dia){
+      if (dia) html += '</ol></div>';
+      dia = e.d;
+      const rot = {'2026-12-29':'Chegada e primeiros exames','2026-12-30':'Tomografia, diagnóstico e internação'}[dia];
+      html += `<div class="dia"><h3>${data(dia)}${rot ? ` <span>${rot}</span>` : ''}</h3><ol class="eventos">`;
+    }
+    const i = ev.indexOf(e), gap = i ? (ms(e) - ms(ev[i-1])) / 60000 : 0;
+    const princ = e.c.find(c => c !== 'critica') || '';
+    html += `<li class="ev ${princ} ${e.c.includes('critica') ? 'critica' : ''}">
+      <div class="hora"><time datetime="${e.d}T${e.h}">${hora(e.h)}</time>${filtro === 'todos' && gap ? `<small>+ ${dur(gap)}</small>` : ''}</div>
+      <article class="corpo"><h4>${esc(e.t)}</h4>${blocos(e.desc)}
+      <div class="meta">${e.c.map(c => `<span${c === 'critica' ? ' class="alerta"' : ''}>${CATS[c]}</span>`).join('')}${e.p ? `<span>Mencionados: ${esc(e.p)}</span>` : ''}${e.id ? `<span>Acrescentado em ${esc(e.em)}</span>` : ''}</div>
+      </article></li>`;
+  });
+  $('#linha').innerHTML = html ? html + '</ol></div>' : '<p>Nenhum acontecimento nesta categoria.</p>';
+  $('#contagem').textContent = `Exibindo ${vis.length} de ${ev.length} acontecimentos`;
+  $('#total').textContent = ev.length;
+  $('#duracao').textContent = `${dur(faixa/60000)} entre o primeiro e o último registro`;
+
+  // Régua em escala real, com a virada de cada dia
+  let r = ev.map(e => `<i class="${e.c.includes('critica') ? 'critica' : ''}" style="left:${((ms(e)-ini)/faixa*100).toFixed(2)}%"></i>`).join('');
+  const dias = [];
+  for (let t = Math.ceil(ini/864e5)*864e5; t < fim; t += 864e5) dias.push(t);
+  if (dias.length <= 4) dias.forEach(t => { r += `<b style="left:${((t-ini)/faixa*100).toFixed(2)}%">${new Date(t).toISOString().slice(8,10)}/${new Date(t).toISOString().slice(5,7)}</b>`; });
+  $('#regua').innerHTML = r;
+
+  // Cabeçalho acompanha os acréscimos
+  if (extras.length){
+    $('#atualizado').textContent = extras[extras.length-1].em;
+    const a = ev[0].d, b = ev[ev.length-1].d;
+    if (a !== '2026-12-29' || b !== '2026-12-30') $('#periodo').textContent = `${data(a)} a ${data(b)}`;
+  }
+  const u = ev[ev.length-1], novo = ms(u) > FIM_BASE;
+  $('#recente').hidden = !novo;
+  if (novo) $('#recente').innerHTML = `<p>Registro mais recente: <strong>${data(u.d)}, ${hora(u.h)}</strong></p><p class="forte">${esc(u.t)}</p>${blocos(u.desc)}`;
+}
+function filtrar(f){
+  filtro = f;
+  document.querySelectorAll('#filtros button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
+  desenhar();
+}
+$('#filtros').addEventListener('click', e => { if (e.target.dataset.f) filtrar(e.target.dataset.f); });
+
+/* ---------- Novo acontecimento ---------- */
+$('#form').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  if (!f.t.trim() || !f.desc.trim()) return avisar('Preencha o título e a descrição.');
+  const n = new Date(), z = x => String(x).padStart(2,'0');
+  extras.push({id: Date.now() + '-' + Math.random().toString(36).slice(2,7), d:f.d, h:f.h, t:f.t.trim(), c:[f.c],
+    desc:f.desc.trim().split(/\n{2,}/), em:`${z(n.getDate())}/${z(n.getMonth()+1)}/${n.getFullYear()}, ${z(n.getHours())}h${z(n.getMinutes())}`});
+  let salvo = true;
+  try { localStorage.setItem(CHAVE, JSON.stringify(extras)); } catch { salvo = false; }
+  e.target.reset();
+  filtrar('todos');
+  avisar(salvo ? 'Acontecimento registrado neste aparelho.' : 'Registrado, mas este navegador não guarda dados. Exporte o HTML agora.');
+});
+
+/* ---------- Exportação ---------- */
+function baixar(nome, txt){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'text/html;charset=utf-8'}));
+  a.download = nome; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+// Gera um único arquivo, com estilo, código e registros embutidos
+async function montarHTML(){
+  filtrar('todos');
+  $('#aviso').textContent = '';
+  const doc = document.documentElement.cloneNode(true);
+  const link = doc.querySelector('link[rel=stylesheet]'), src = doc.querySelector('script[src]');
+  if (link){ const s = document.createElement('style'); s.textContent = await (await fetch(link.getAttribute('href'))).text(); link.replaceWith(s); }
+  if (src){ const s = document.createElement('script'); s.textContent = await (await fetch(src.getAttribute('src'))).text(); src.replaceWith(s); }
+  doc.querySelector('#extras').textContent = JSON.stringify(extras).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n' + doc.outerHTML;
+}
+const b64 = u => { let s = ''; u.forEach(x => s += String.fromCharCode(x)); return btoa(s); };
+// Criptografia AES-256-GCM; chave derivada da senha (PBKDF2)
+async function proteger(html, senha){
+  const te = new TextEncoder(), sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k0 = await crypto.subtle.importKey('raw', te.encode(senha), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:600000,hash:'SHA-256'}, k0, {name:'AES-GCM',length:256}, false, ['encrypt']);
+  const c = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv}, k, te.encode(html)));
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Documento protegido</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f7f9;color:#14284b;font:17px/1.5 "Helvetica Neue",-apple-system,"Segoe UI",Arial,sans-serif}form{width:100%;max-width:380px}h1{font-size:2rem;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}input,button{display:block;width:100%;font:inherit;padding:12px;border-radius:4px;border:1px solid #8995a5;margin-top:8px}button{background:#14284b;color:#fff;font-weight:600;border-color:#14284b;margin-top:12px}#m{color:#a92f2f;min-height:1.5em}</style></head><body><form id="f"><h1>Documento protegido</h1><p>Digite a senha que você recebeu para abrir.</p><label>Senha<input id="s" type="password" autocomplete="off" autofocus required></label><button>Abrir documento</button><p id="m" role="alert"></p></form><script>
+const D={s:"${b64(sal)}",i:"${b64(iv)}",c:"${b64(c)}"},u=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+document.getElementById("f").onsubmit=async e=>{e.preventDefault();const m=document.getElementById("m");m.textContent="Abrindo...";let h;try{const a=await crypto.subtle.importKey("raw",new TextEncoder().encode(document.getElementById("s").value.trim()),"PBKDF2",false,["deriveKey"]),k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:u(D.s),iterations:600000,hash:"SHA-256"},a,{name:"AES-GCM",length:256},false,["decrypt"]);h=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u(D.i)},k,u(D.c)))}catch{m.textContent="Senha incorreta. Tente de novo.";return}document.open();document.write(h);document.close()};
+<\/script></body></html>`;
+}
+const falha = () => avisar('Não foi possível exportar. Abra a página pelo link ou use a versão em arquivo único.');
+$('#b-html').onclick = async () => { try { baixar('cronologia-atendimento.html', await montarHTML()); avisar('Arquivo HTML gerado.'); } catch { falha(); } };
+$('#form-senha').addEventListener('submit', async e => {
+  e.preventDefault();
+  const s = e.target.elements.s.value.trim();
+  if (s.length < 10) return avisar('Use uma senha com pelo menos 10 caracteres.');
+  try { const h = await proteger(await montarHTML(), s); e.target.reset(); baixar('index.html', h); avisar('Versão protegida gerada.'); } catch { falha(); }
+});
+$('#b-print').onclick = () => { filtrar('todos'); window.print(); };
+$('#b-pdf').onclick = () => { filtrar('todos'); avisar('Na janela de impressão, escolha “Salvar como PDF”.'); setTimeout(() => window.print(), 900); };
+window.addEventListener('beforeprint', () => { if (filtro !== 'todos') filtrar('todos'); });
+$('#b-copia').onclick = async () => {
+  let dia = '';
+  const corpo = todos().map(e => {
+    const cab = e.d !== dia ? `\n${data(dia = e.d)}\n\n` : '';
+    return cab + `${hora(e.h)} - ${e.t}\n` + e.desc.map(x => Array.isArray(x) ? x.map(i => '- ' + i).join('\n') : x).join('\n') + '\n';
+  }).join('\n');
+  const txt = 'CRONOLOGIA DO ATENDIMENTO HOSPITALAR\nPaciente: Ednei Mitsuo Oyakawa\nRegistro dos acontecimentos relatados pelos familiares.\n' + corpo;
+  try { await navigator.clipboard.writeText(txt); }
+  catch { const a = document.createElement('textarea'); a.value = txt; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  avisar('Cronologia copiada.');
+};
+
+desenhar();
+window.__exportar = {montarHTML, proteger}; // usado na geração dos arquivos finais
+})();
+</script>
+
+
+</body></html>
